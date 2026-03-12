@@ -16,6 +16,10 @@
   - ❌ `OrderService` -> `MemberMapper` (순환참조/결합도 우려)
   - ✅ `OrderService` -> `MemberService`
 
+### 1-3. Concurrency (동시성 및 가상 스레드)
+- 본 템플릿은 **Java 21의 가상 스레드(Virtual Threads)**가 전역적으로 활성화되어 있습니다. (`spring.threads.virtual.enabled=true`)
+- I/O 바운드 작업(DB 통신, 외부 API 호출 등) 대기 중 OS 스레드 블로킹이 발생하지 않으므로, 복잡한 WebFlux(Reactive) 코드를 작성할 필요 없이 **일반적인 동기식 코드(Synchronous)**를 그대로 작성하는 것을 표준으로 합니다.
+
 ---
 
 ## 🧱 2. Exception & Response (예외 및 응답 규칙)

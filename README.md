@@ -1,6 +1,6 @@
 # Demo Application
 
-본 리포지토리는 엔터프라이즈 환경을 고려하여 기능성(도메인형 구조)과 유지보수성을 극대화 하도록 설계된 Spring Boot 3 기반의 백엔드 데모 프로젝트입니다.
+본 리포지토리는 엔터프라이즈 환경을 고려하여 기능성(도메인형 구조)과 유지보수성을 극대화 하도록 설계된 Spring Boot 3.3 기반의 백엔드 데모 프로젝트입니다.
 
 ## 🏗️ Architecture & Project Structure
 
@@ -28,8 +28,8 @@ src/main/java/com/example/demo
    - `?` 처리된 PreparedStatement 파라미터가 자동으로 바인딩된 온전한 SQL 문자열이 커스텀 콘솔 출력 `[SQL]` 말머리와 함께 출력되어 개발 디버깅 능률을 높입니다.
 
 ## 🛠️ Technology Stack
-- **Languages**: Java 17
-- **Framework**: Spring Boot 3.0.x
+- **Languages**: Java 21 (Virtual Threads Enabled)
+- **Framework**: Spring Boot 3.3.x
 - **Database**: PostgreSQL
 - **ORM / Data Access**: MyBatis (Spring Boot Starter 3.x)
 - **Log Management**: SLF4J + Logback + Log4jdbc
@@ -41,7 +41,7 @@ src/main/java/com/example/demo
 ## 🚀 Getting Started
 
 ### Prerequisites
-- JDK 17 이상
+- JDK 21 이상
 - PostgreSQL (로컬 `5432` 포트에 구동되어 있어야 합니다.)
   - Database: `demo`
   - Username: `postgres`

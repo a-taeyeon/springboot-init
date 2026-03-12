@@ -12,6 +12,9 @@ spring:
       idle-timeout: 600000
       max-lifetime: 1800000
       auto-commit: true
+  threads:
+    virtual:
+      enabled: true
   thymeleaf:
     cache: false
 
