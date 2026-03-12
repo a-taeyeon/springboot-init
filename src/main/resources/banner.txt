@@ -1,0 +1,15 @@
+${AnsiColor.BRIGHT_CYAN}
+======================================================================
+   ▗▖                                     █
+   ▐▌                                     ▀             ▐▌
+ ▟█▟▌ ▟█▙ ▐█▙█▖ ▟█▙      ▐▙█▙  █▟█▌ ▟█▙  ██   ▟█▙  ▟██▖▐███
+▐▛ ▜▌▐▙▄▟▌▐▌█▐▌▐▛ ▜▌     ▐▛ ▜▌ █▘  ▐▛ ▜▌  █  ▐▙▄▟▌▐▛  ▘ ▐▌
+▐▌ ▐▌▐▛▀▀▘▐▌█▐▌▐▌ ▐▌     ▐▌ ▐▌ █   ▐▌ ▐▌  █  ▐▛▀▀▘▐▌    ▐▌
+▝█▄█▌▝█▄▄▌▐▌█▐▌▝█▄█▘     ▐█▄█▘ █   ▝█▄█▘  █  ▝█▄▄▌▝█▄▄▌ ▐▙▄
+ ▝▀▝▘ ▝▀▀ ▝▘▀▝▘ ▝▀▘      ▐▌▀▘  ▀    ▝▀▘   █   ▝▀▀  ▝▀▀   ▀▀
+                         ▐▌             ▐█▛
+${AnsiColor.BRIGHT_GREEN}:: Application Name      :: => ${spring.application.name}
+${AnsiColor.BRIGHT_GREEN}:: Java Version           :: => ${java.version}
+${AnsiColor.BRIGHT_GREEN}:: Spring Boot Version   :: => ${spring-boot.version}
+${AnsiColor.BRIGHT_CYAN}======================================================================
+${AnsiColor.DEFAULT}

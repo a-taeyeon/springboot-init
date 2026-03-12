@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${status} + ' | Error'">Error</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+    <main>
+        <h1 th:text="${status}">404</h1>
+        <p th:text="${error}">Not Found</p>
+        <p th:text="${message}"></p>
+        <a th:href="@{/}">홈으로 돌아가기</a>
+    </main>
+</body>
+</html>

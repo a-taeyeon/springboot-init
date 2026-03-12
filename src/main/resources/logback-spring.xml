@@ -1,0 +1,281 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<configuration>
+
+    <!-- 
+      ======================================================================== 
+      1. 환경(Profile)별 분기 설정 
+      ======================================================================== 
+      애플리케이션이 실행되는 프로필(local, dev, stage, prod)에 따라
+      로그 파일이 저장될 물리적인 루트 경로(LOG_DIR)를 다르게 정의합니다.
+    -->
+    <springProfile name="local">
+        <property name="LOG_DIR" value="./logs/demo-local"/>
+    </springProfile>
+    <springProfile name="dev">
+        <property name="LOG_DIR" value="./logs/demo-dev"/>
+    </springProfile>
+    <springProfile name="stage">
+        <property name="LOG_DIR" value="./logs/demo-stage"/>
+    </springProfile>
+    <springProfile name="prod">
+        <!-- 운영 환경은 컨테이너 외부에 마운트할 절대경로 관리가 유리합니다 -->
+        <property name="LOG_DIR" value="/log/demo-prod"/>
+    </springProfile>
+
+    <!-- 
+      ======================================================================== 
+      2. 전역 변수 설정 (파일명, 출력 패턴) 
+      ======================================================================== 
+    -->
+    <!-- 생성될 실제 파일명(가장 최신 로그가 기록되는 파일) -->
+    <property name="APPLICATION_LOG" value="application.log" />
+    <property name="TRACE_LOG" value="trace.log" />
+    <property name="ERROR_LOG" value="error.log" />
+
+    <!-- 
+      스레드간 상호 참조 추적을 위한 TraceId(%X{traceId:-})가 포함된 로그 패턴. 
+      분산 환경 또는 복잡한 MSA 구조에서 단일 요청의 흐름을 파악하기 매우 좋습니다.
+    -->
+    <property name="LOG_PATTERN" value="%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level [%X{traceId:-}] %logger{36} - %msg%n" />
+    
+    <!-- 터미널/콘솔(Console) 용 출력 패턴. 가독성을 위해 색상(highlight, cyan, magenta)을 입혔습니다. -->
+    <property name="CONSOLE_PATTERN" value="%d{HH:mm:ss.SSS} %highlight(%-5level) [%cyan(%X{traceId:-})] %magenta(%logger{36}) - %msg%n" />
+
+
+    <!-- 
+      ======================================================================== 
+      3. 파일 저장기(Appenders) 
+      ======================================================================== 
+    -->
+
+    <!-- 
+      [A-1] 일반 애플리케이션 로그 기록용 Appender 
+      시간 기반 롤링을 하여 날짜별로 파일을 잘라주고, 압축(.gz) 보관합니다.
+      디스크 I/O를 직접 담당하는 클래스입니다.
+    -->
+    <appender name="applicationRollingFileAppender" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+        <file>${LOG_DIR}/${APPLICATION_LOG}</file>
+        <!-- 크기+시간 기반 롤링: 파일이 커지면 분할하고 시간이 지나도 분할함 (가장 안전한 방식) -->
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/application.%d{yyyy-MM-dd}-%i.log.gz</fileNamePattern>
+            <maxFileSize>100MB</maxFileSize>   <!-- 단일 파일이 100MB가 넘으면 분할 -->
+            <maxHistory>30</maxHistory>        <!-- 최근 30일치 로그만 보관 -->
+            <totalSizeCap>3GB</totalSizeCap>   <!-- 전체 application 로그 파일 크기 3GB 초과 시 오래된 파일 삭제 -->
+        </rollingPolicy>
+    </appender>
+
+    <!-- 
+      [A-2] 비동기 애플리케이션 로깅 래퍼 (Async Appender)
+      위의 파일 저장기가 디스크에 쓸 때 스레드가 멈추지 않도록(Non-blocking) 버퍼 큐를 통해 로그를 보냅니다.
+      서비스 대량 트래픽 처리 시 전체 성능 병목을 예방하는 필수 수단입니다.
+    -->
+    <appender name="applicationAppender" class="ch.qos.logback.classic.AsyncAppender">
+        <!-- 큐가 꽉차도 로그 유실 없이 기다리게 하려면 0. 성능이 훨씬 중요하고 일부 유실이 괜찮다면 숫자를 설정. -->
+        <discardingThreshold>0</discardingThreshold>
+        <queueSize>10000</queueSize>
+        <!-- 성능 확보를 위해 로깅이 발생한 클래스/라인넘버 추출을 끔 -->
+        <includeCallerData>false</includeCallerData>
+        <appender-ref ref="applicationRollingFileAppender" />
+    </appender>
+
+
+    <!-- 
+      [B] Trace 전용 도메인 로그 Appender (설명은 A와 동일)
+      특정 흐름이나 비즈니스 로직(예: 결제 추적, 유입로그 통계 등)만 별도의 파일로 남기고 싶을 때 사용
+    -->
+    <appender name="traceRollingFileAppender" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+        <file>${LOG_DIR}/${TRACE_LOG}</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/trace.%d{yyyy-MM-dd}-%i.log.gz</fileNamePattern>
+            <maxFileSize>100MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>3GB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+    <appender name="traceAppender" class="ch.qos.logback.classic.AsyncAppender">
+        <discardingThreshold>0</discardingThreshold>
+        <queueSize>10000</queueSize>
+        <includeCallerData>false</includeCallerData>
+        <appender-ref ref="traceRollingFileAppender" />
+    </appender>
+
+
+    <!-- 
+      [C] Error 전용 로그 Appender 
+      애플리케이션 전체에서 발생하는 ERROR 레벨의 로그만 필터링해서 별도의 파일(error.log)에 떨굽니다.
+      장애 발생 시 이 파일만 보면 예외 내역을 바로 파악할 수 있습니다.
+    -->
+    <appender name="errorRollingFileAppender" class="ch.qos.logback.core.rolling.RollingFileAppender">
+        <filter class="ch.qos.logback.classic.filter.LevelFilter">
+            <level>ERROR</level>       <!-- 오직 ERROR 일 때만 통과 -->
+            <onMatch>ACCEPT</onMatch>
+            <onMismatch>DENY</onMismatch>
+        </filter>
+        <encoder class="ch.qos.logback.classic.encoder.PatternLayoutEncoder">
+            <pattern>${LOG_PATTERN}</pattern>
+        </encoder>
+        <file>${LOG_DIR}/${ERROR_LOG}</file>
+        <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOG_DIR}/error.%d{yyyy-MM-dd}-%i.log.gz</fileNamePattern>
+            <maxFileSize>100MB</maxFileSize>
+            <maxHistory>60</maxHistory>  <!-- 에러 로그는 트러블슈팅을 위해 좀 더 길게 60일치 보관 -->
+            <totalSizeCap>1GB</totalSizeCap>
+        </rollingPolicy>
+    </appender>
+    <appender name="errorAppender" class="ch.qos.logback.classic.AsyncAppender">
+        <discardingThreshold>0</discardingThreshold>
+        <queueSize>10000</queueSize>
+        <!-- 에러 상황에서는 병목이 있더라도 정확한 위치(클래스명, 발생 라인)를 추적해야 하므로 true 설정 -->
+        <includeCallerData>true</includeCallerData>
+        <appender-ref ref="errorRollingFileAppender" />
+    </appender>
+
+
+    <!-- 
+      [D] 콘솔 출력용 Appender (로컬/개발기능 전용) 
+    -->
+    <appender name="consoleAppender" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>${CONSOLE_PATTERN}</pattern>
+        </encoder>
+    </appender>
+
+    <!-- 
+      [E] SQL 로깅 전용 콘솔 Appender 
+      실행된 쿼리만 한눈에 파악하기 좋게 "[SQL]" 이라는 Cyan 색상 말머리를 붙여서 출력해줍니다.
+    -->
+    <appender name="sqlConsoleAppender" class="ch.qos.logback.core.ConsoleAppender">
+        <encoder>
+            <pattern>%d{HH:mm:ss.SSS} %highlight(%-5level) %cyan([SQL]) %msg%n</pattern>
+            <charset>UTF-8</charset>
+        </encoder>
+    </appender>
+
+
+    <!-- 
+      ======================================================================== 
+      4. 로거(Loggers) 정의 
+      ======================================================================== 
+      특정 패키지나 로거명에 속하는 스트림이 어디로 출력될 지 목적지를 연결합니다.
+    -->
+
+    <!-- 자바 코드 내에서 LoggerFactory.getLogger("APPLICATION_LOGGER") 라고 명명한 로그만 여기에 담깁니다. -->
+    <!-- additivity="false" : root 로거까지 로그가 중복 전파전달 되는 것을 차단합니다. -->
+    <logger name="APPLICATION_LOGGER" level="INFO" additivity="false">
+        <appender-ref ref="applicationAppender" />
+    </logger>
+
+    <!-- LoggerFactory.getLogger("TRACE_LOGGER") 명명 시 traceAppender 로 전달됨 -->
+    <logger name="TRACE_LOGGER" level="INFO" additivity="false">
+        <appender-ref ref="traceAppender" />
+    </logger>
+
+    <!-- 외부 라이브러리(스프링, 마이바티스, DB 등)의 기본 로그 출력 레벨 통제 -->
+    <logger name="org.springframework" level="INFO" />
+    <logger name="org.springframework.web" level="INFO" />
+    <logger name="org.springframework.web.servlet" level="INFO" />
+    <logger name="org.springframework.web.servlet.DispatcherServlet" level="INFO" />
+    <logger name="org.mybatis.spring.SqlSessionUtils" level="INFO" />
+    <logger name="org.hibernate" level="INFO" />
+    <logger name="org.apache" level="WARN" /> <!-- 아파치 HTTP 통신 등은 에러만 로깅되게 WARN 수준 유지 -->
+    <logger name="com.zaxxer.hikari" level="INFO" /> <!-- DB 커넥션 풀 -->
+
+    <!-- [SQL] 프로젝트 내 도메인 매퍼를 지정, 쿼리가 실행되면 sqlConsoleAppender 로 보내 이쁘게 출력 시킴 -->
+    <logger name="com.example.demo.domain.health.mapper" level="DEBUG" additivity="false">
+        <appender-ref ref="sqlConsoleAppender" />
+    </logger>
+
+    <!-- 
+      [log4jdbc / p6spy 등] SQL 감지 프레임워크가 뿌려대는 각종 잔여 이벤트 처리 
+      sqltiming(쿼리 및 쿼리수행시간), resultsettable(조회된 데이터 표 모양)만 INFO, DEBUG로 활성화하고
+      연결 정보 등 불필요한 내역은 OFF 시켜둠.
+    -->
+    <logger name="jdbc" level="OFF" />
+    <logger name="jdbc.sqlonly" level="INFO" />
+    <logger name="jdbc.sqltiming" level="INFO" />
+    <logger name="jdbc.audit" level="OFF" />
+    <logger name="jdbc.resultset" level="OFF" />
+    <logger name="jdbc.resultsettable" level="INFO" />
+    <logger name="jdbc.connection" level="OFF" />
+
+
+    <!-- 
+      ======================================================================== 
+      5. 배포 환경별(Profile) 매핑 취합 (Root 지정)
+      ======================================================================== 
+    -->
+
+    <!-- Local 환경: 파일에 남기지 않고 콘솔로만 모두 출력 (개발자 화면) -->
+    <springProfile name="local">
+        <root level="INFO">
+            <appender-ref ref="consoleAppender" />
+        </root>
+
+        <logger name="TRACE_LOGGER" level="INFO" additivity="false">
+            <appender-ref ref="consoleAppender" />
+        </logger>
+
+        <!-- 로컬 개발 시 디버그 목적으로 쿼리와 결괏값을 노출 -->
+        <logger name="jdbc.sqltiming" level="DEBUG" />
+        <logger name="jdbc.resultsettable" level="DEBUG" />
+    </springProfile>
+
+    <!-- Dev 환경: 콘솔에도 띄우고 파일(App, Err)에도 동시에 비동기 기록. 전체 레벨 DEBUG. -->
+    <springProfile name="dev">
+        <root level="DEBUG">
+            <appender-ref ref="applicationAppender" />
+            <appender-ref ref="errorAppender" />
+            <appender-ref ref="consoleAppender" /> 
+        </root>
+
+        <logger name="TRACE_LOGGER" level="DEBUG" additivity="false">
+            <appender-ref ref="traceAppender" />
+        </logger>
+
+        <logger name="jdbc.sqltiming" level="DEBUG" />
+        <logger name="jdbc.resultsettable" level="DEBUG" />
+    </springProfile>
+
+    <!-- Stage 환경: 운영 나가기 전 검증계. 파일로도 빼고 콘솔로도 뺌. (디버그 껏음) -->
+    <springProfile name="stage">
+        <root level="INFO">
+            <appender-ref ref="consoleAppender" />
+            <appender-ref ref="applicationAppender" />
+            <appender-ref ref="errorAppender" />
+        </root>
+
+        <logger name="TRACE_LOGGER" level="INFO" additivity="false">
+            <appender-ref ref="consoleAppender" />
+            <appender-ref ref="traceAppender" />
+        </logger>
+
+        <!-- 디버그는 여전히 켜둠 -->
+        <logger name="jdbc.sqltiming" level="DEBUG" />
+        <logger name="jdbc.resultsettable" level="DEBUG" />
+    </springProfile>
+
+    <!-- Prod 환경: 운영계. 앱/에러/트레이스 파일 로깅만 철저히 하고 콘솔 미출력(I/O 낭비 방지). -->
+    <springProfile name="prod">
+        <root level="INFO">
+            <appender-ref ref="applicationAppender" />
+            <appender-ref ref="errorAppender" />
+        </root>
+
+        <logger name="TRACE_LOGGER" level="INFO" additivity="false">
+            <appender-ref ref="traceAppender" />
+        </logger>
+
+        <!-- 운영 환경에서는 성능 저하 방지를 위해 불필요한 프레임워크 로깅을 WARN(경고이상) 최소화 -->
+        <logger name="org.springframework" level="WARN" />
+        <logger name="org.hibernate" level="WARN" />
+        <!-- 쿼리 원문도 노출되면 안되고 보안 및 리소스를 아껴야 하므로 INFO 로 제어 (DEBUG 미출력) -->
+        <logger name="com.example.demo.domain.health.mapper" level="INFO" />
+    </springProfile>
+
+</configuration>

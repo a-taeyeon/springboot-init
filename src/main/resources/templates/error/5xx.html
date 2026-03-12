@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${status} + ' | Error'">Error</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+    <main>
+        <h1 th:text="${status}">500</h1>
+        <p>서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.</p>
+        <a th:href="@{/}">홈으로 돌아가기</a>
+    </main>
+</body>
+</html>
